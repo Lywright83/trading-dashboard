@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TradeOps — SOC Command Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Share+Tech+Mono&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#03060a;--s1:#060b10;
+  --border:rgba(255,255,255,0.05);--border2:rgba(255,255,255,0.09);
+  --text:#b8c8d8;--muted:#3a4a5a;--muted2:#526272;
+  --green:#00e5a0;--red:#ff3355;--yellow:#ffd500;--blue:#2496ed;--cyan:#00d4ff;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;overflow:hidden}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.022) 2px,rgba(0,0,0,.022) 4px);pointer-events:none;z-index:9997}
+
+.wrapper{display:flex;flex-direction:column;height:100vh}
+
+/* ── TOPBAR ── */
+.topbar{display:flex;align-items:center;padding:0 14px;height:54px;background:var(--s1);flex-shrink:0;position:relative;z-index:100;gap:0}
+.topbar::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--green) 25%,var(--cyan) 50%,var(--green) 75%,transparent);opacity:.55}
+
+.logo{display:flex;align-items:center;gap:10px;padding-right:14px;border-right:1px solid var(--border2);flex-shrink:0}
+.logo-mark{width:32px;height:32px;border:1px solid rgba(0,229,160,.35);display:flex;align-items:center;justify-content:center;position:relative}
+.logo-mark::before{content:'';position:absolute;inset:4px;border:1px solid rgba(0,229,160,.15)}
+.logo-mark svg{width:15px;height:15px}
+.logo-text{font-family:'Orbitron',monospace;font-size:12px;font-weight:700;color:#fff;letter-spacing:3px}
+.logo-sub{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--green);letter-spacing:2px;margin-top:1px}
+
+.ticker-wrap{display:flex;align-items:center;gap:7px;padding:0 14px;border-right:1px solid var(--border2)}
+.ticker-label{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--muted);letter-spacing:2px;white-space:nowrap}
+.ticker-input{background:rgba(0,0,0,.5);border:1px solid rgba(0,229,160,.2);color:var(--green);font-family:'Share Tech Mono',monospace;font-size:12px;letter-spacing:2px;padding:5px 10px;width:96px;outline:none;text-transform:uppercase;transition:all .2s}
+.ticker-input:focus{border-color:rgba(0,229,160,.5);box-shadow:0 0 0 2px rgba(0,229,160,.07)}
+.ticker-input::placeholder{color:var(--muted);letter-spacing:1px;font-size:10px;text-transform:none}
+.scan-btn{padding:5px 14px;border:1px solid rgba(0,229,160,.35);background:rgba(0,229,160,.06);color:var(--green);font-family:'Orbitron',monospace;font-size:8px;letter-spacing:2px;cursor:pointer;transition:all .2s;white-space:nowrap}
+.scan-btn:hover{background:rgba(0,229,160,.14);box-shadow:0 0 16px rgba(0,229,160,.12)}
+.scan-btn:active{transform:scale(.97)}
+
+.chips{display:flex;gap:4px;padding:0 12px;border-right:1px solid var(--border2)}
+.chip{padding:3px 8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'Share Tech Mono',monospace;font-size:9px;cursor:pointer;letter-spacing:1px;transition:all .15s}
+.chip:hover{border-color:rgba(0,229,160,.3);color:var(--green);background:rgba(0,229,160,.05)}
+
+.tb-mid{display:flex;align-items:center;gap:8px;padding:0 12px}
+.tb-sep{width:1px;height:28px;background:var(--border2);margin:0 2px;flex-shrink:0}
+
+.master-btn{display:flex;align-items:center;gap:8px;padding:6px 18px;border:1px solid;cursor:pointer;font-family:'Orbitron',monospace;font-size:8px;letter-spacing:3px;transition:all .25s;background:transparent;white-space:nowrap}
+.master-btn.off{border-color:rgba(0,229,160,.4);color:var(--green)}
+.master-btn.off:hover{background:rgba(0,229,160,.08);box-shadow:0 0 20px rgba(0,229,160,.12)}
+.master-btn.on{border-color:rgba(255,51,85,.5);color:var(--red);animation:mpulse 2s ease infinite}
+@keyframes mpulse{0%,100%{box-shadow:0 0 8px rgba(255,51,85,.15)}50%{box-shadow:0 0 26px rgba(255,51,85,.35)}}
+.mbdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.master-btn.off .mbdot{background:var(--green);box-shadow:0 0 8px var(--green)}
+.master-btn.on  .mbdot{background:var(--red);animation:dblink 1s ease infinite;box-shadow:0 0 10px var(--red)}
+@keyframes dblink{0%,100%{opacity:1}50%{opacity:.2}}
+
+.lc{display:flex;align-items:center;gap:5px;font-family:'Share Tech Mono',monospace;padding:4px 10px;border:1px solid var(--border2)}
+.lc-n{font-size:13px;color:#fff;font-weight:700}
+.lc-s{font-size:10px;color:var(--muted)}
+.lc-l{font-size:8px;color:var(--muted);letter-spacing:1px;margin-left:2px}
+
+.mkt{display:flex;align-items:center;gap:6px;font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--muted);letter-spacing:1px}
+.mkt-dot{width:6px;height:6px;border-radius:50%}
+.mkt-dot.open{background:var(--green);box-shadow:0 0 8px var(--green)}
+.mkt-dot.pre{background:var(--yellow);box-shadow:0 0 8px var(--yellow)}
+.mkt-dot.closed{background:var(--muted)}
+
+.tb-right{display:flex;align-items:center;gap:0;margin-left:auto}
+.clock-wrap{text-align:right;padding-left:12px;border-left:1px solid var(--border2)}
+.clock-main{font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--cyan);letter-spacing:2px}
+.clock-et{font-family:'Share Tech Mono',monospace;font-size:8px;color:var(--muted);letter-spacing:1px;margin-top:1px}
+
+/* ── PANELS ── */
+.panels{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(255,255,255,.03);flex:1;overflow:hidden;min-height:0}
+.panel{background:var(--bg);display:flex;flex-direction:column;min-height:0;position:relative;overflow:hidden}
+
+.ph{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--s1);border-bottom:1px solid var(--border);flex-shrink:0;position:relative}
+.ph::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px}
+.ph.candle::after{background:linear-gradient(90deg,transparent,rgba(38,217,135,.55),transparent)}
+.ph.ema::after{background:linear-gradient(90deg,transparent,rgba(56,182,255,.55),transparent)}
+.ph.vwap::after{background:linear-gradient(90deg,transparent,rgba(255,213,0,.55),transparent)}
+.ph-left{display:flex;align-items:center;gap:8px}
+.ph-icon{font-size:13px}
+.ph-name{font-family:'Orbitron',monospace;font-size:8px;letter-spacing:3px;color:var(--muted2)}
+.ph-sym{font-family:'Share Tech Mono',monospace;font-size:11px;color:#fff;letter-spacing:2px;margin-top:2px}
+.ph-right{display:flex;align-items:center;gap:6px}
+
+.mtog{display:flex;border:1px solid var(--border2);overflow:hidden}
+.mt{padding:3px 10px;background:transparent;border:none;cursor:pointer;font-family:'Share Tech Mono',monospace;font-size:8px;letter-spacing:1px;color:var(--muted);transition:all .15s;display:flex;align-items:center;gap:3px}
+.mt.sim.on{background:rgba(36,150,237,.18);color:var(--blue)}
+.mt.live.on{background:rgba(255,51,85,.14);color:var(--red)}
+.mt-d{width:4px;height:4px;border-radius:50%;flex-shrink:0}
+.mt.sim  .mt-d{background:var(--blue)}
+.mt.live .mt-d{background:var(--red)}
+.mt.live:not(.on) .mt-d{opacity:.25}
+.mt.live.on .mt-d{animation:dblink 1s infinite}
+
+.sb{display:flex;align-items:center;gap:8px;padding:3px 12px;background:rgba(0,0,0,.35);border-bottom:1px solid var(--border);font-family:'Share Tech Mono',monospace;font-size:9px;color:var(--muted);flex-shrink:0;min-height:20px}
+.sb-d{width:4px;height:4px;border-radius:50%;flex-shrink:0}
+.sb-d.sim{background:var(--blue)}
+.sb-d.live{background:var(--red);animation:dblink 1s infinite}
+.sb-m{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-t{font-size:8px;margin-left:auto}
+
+.iframe-wrap{flex:1;position:relative;overflow:hidden;min-height:0}
+iframe{width:100%;height:100%;border:none;display:block;background:var(--bg)}
+
+.ov{position:absolute;inset:0;background:rgba(3,5,9,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:20;transition:opacity .6s ease}
+.ov.gone{opacity:0;pointer-events:none}
+.ov-ico{font-size:30px;opacity:.12}
+.ov-lbl{font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:3px}
+.ov-bar{width:140px;height:1px;background:var(--border2);position:relative;overflow:hidden}
+.ov-bar::after{content:'';position:absolute;left:-60%;top:0;width:60%;height:100%;background:linear-gradient(90deg,transparent,var(--green),transparent);animation:scan 1.5s ease infinite}
+@keyframes scan{to{left:120%}}
+
+.ca{position:absolute;width:11px;height:11px;pointer-events:none;z-index:5}
+.ca.tl{top:0;left:0;border-top:1px solid rgba(0,229,160,.3);border-left:1px solid rgba(0,229,160,.3)}
+.ca.tr{top:0;right:0;border-top:1px solid rgba(0,229,160,.3);border-right:1px solid rgba(0,229,160,.3)}
+.ca.bl{bottom:0;left:0;border-bottom:1px solid rgba(0,229,160,.3);border-left:1px solid rgba(0,229,160,.3)}
+.ca.br{bottom:0;right:0;border-bottom:1px solid rgba(0,229,160,.3);border-right:1px solid rgba(0,229,160,.3)}
+
+.toast-rack{position:fixed;bottom:14px;right:14px;z-index:9999;display:flex;flex-direction:column;gap:7px;max-width:300px}
+.toast{background:rgba(4,8,13,.97);border:1px solid var(--border2);padding:10px 13px;display:flex;gap:9px;align-items:flex-start;animation:tin .3s ease;font-family:'Share Tech Mono',monospace}
+@keyframes tin{from{opacity:0;transform:translateX(16px)}}
+.toast.go{border-color:rgba(0,229,160,.4);box-shadow:0 0 18px rgba(0,229,160,.08)}
+.toast.stop{border-color:rgba(255,51,85,.3)}
+.toast.info{border-color:rgba(0,212,255,.25)}
+.t-ico{font-size:13px}
+.t-body{font-size:9px;color:var(--text);letter-spacing:.5px;line-height:1.65}
+.t-body strong{display:block;margin-bottom:2px;font-size:10px}
+.toast.go   .t-body strong{color:var(--green)}
+.toast.stop .t-body strong{color:var(--red)}
+.toast.info .t-body strong{color:var(--cyan)}
+.t-x{color:var(--muted);cursor:pointer;font-size:11px;margin-left:auto;align-self:flex-start}
+.t-x:hover{color:#fff}
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+
+    <div class="logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 15 15" fill="none">
+          <rect x="1"    y="8" width="2.5" height="6"  fill="rgba(255,77,109,.7)"/>
+          <rect x="4.5"  y="5" width="2.5" height="9"  fill="rgba(0,229,160,.9)"/>
+          <rect x="8"    y="6" width="2.5" height="8"  fill="rgba(0,229,160,.6)"/>
+          <rect x="11.5" y="2" width="2.5" height="12" fill="rgba(0,229,160,.9)"/>
+          <line x1="0" y1="7" x2="15" y2="7" stroke="rgba(255,213,0,.5)" stroke-width=".9"/>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-text">TRADEOPS</div>
+        <div class="logo-sub">SOC COMMAND DASHBOARD</div>
+      </div>
+    </div>
+
+    <!-- GLOBAL TICKER INPUT -->
+    <div class="ticker-wrap">
+      <span class="ticker-label">SCAN ALL</span>
+      <input class="ticker-input" id="tickerInput" type="text"
+        placeholder="Ticker, company, or website…" maxlength="80"
+        oninput="this.value=this.value.toUpperCase()"
+        onkeydown="if(event.key==='Enter')scanAll()"/>
+      <button class="scan-btn" onclick="scanAll()">SCAN ALL →</button>
+    </div>
+
+    <!-- QUICK CHIPS -->
+    <div class="chips">
+      <button class="chip" onclick="quickScan('AAPL')">AAPL</button>
+      <button class="chip" onclick="quickScan('TSLA')">TSLA</button>
+      <button class="chip" onclick="quickScan('NVDA')">NVDA</button>
+      <button class="chip" onclick="quickScan('SPY')">SPY</button>
+      <button class="chip" onclick="quickScan('QQQ')">QQQ</button>
+    </div>
+
+    <div class="tb-mid">
+      <div class="tb-sep"></div>
+
+      <button class="master-btn off" id="masterBtn" onclick="masterToggle()">
+        <span class="mbdot"></span>
+        <span id="masterTxt">GO LIVE — ALL TOOLS</span>
+      </button>
+
+      <div class="tb-sep"></div>
+
+      <div class="lc">
+        <span class="lc-n" id="liveN">0</span><span class="lc-s">/3</span>
+        <span class="lc-l">LIVE</span>
+      </div>
+
+      <div class="tb-sep"></div>
+
+      <div class="mkt">
+        <div class="mkt-dot closed" id="mktDot"></div>
+        <span id="mktTxt">CHECKING…</span>
+      </div>
+    </div>
+
+    <div class="tb-right">
+      <div class="clock-wrap">
+        <div class="clock-main" id="clockMain">--:--:--</div>
+        <div class="clock-et"   id="clockET">-- ET</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANELS -->
+  <div class="panels">
+
+    <!-- CANDLESCOPE -->
+    <div class="panel">
+      <div class="ca tl"></div><div class="ca tr"></div><div class="ca bl"></div><div class="ca br"></div>
+      <div class="ph candle">
+        <div class="ph-left">
+          <span class="ph-icon">🕯</span>
+          <div>
+            <div class="ph-name">CANDLESCOPE</div>
+            <div class="ph-sym" id="sym-candle">— NO TICKER —</div>
+          </div>
+        </div>
+        <div class="ph-right">
+          <div class="mtog">
+            <button class="mt sim on" id="cs-sim"  onclick="setMode('candle','sim')"><span class="mt-d"></span>SIM</button>
+            <button class="mt live"   id="cs-live" onclick="setMode('candle','live')"><span class="mt-d"></span>LIVE</button>
+          </div>
+          <button onclick="togglePanelFS(this)" title="Toggle Fullscreen" style="background:none;border:1px solid rgba(255,255,255,0.08);padding:3px 8px;color:var(--muted);cursor:pointer;font-size:11px;font-family:'Share Tech Mono',monospace;letter-spacing:1px;transition:all .2s;" onmouseover="this.style.color='var(--green)';this.style.borderColor='rgba(0,229,160,.3)'" onmouseout="this.style.color='var(--muted)';this.style.borderColor='rgba(255,255,255,0.08)'">⛶</button>
+        </div>
+      </div>
+      <div class="sb">
+        <div class="sb-d sim" id="sbd-candle"></div>
+        <span class="sb-m"  id="sbm-candle">SIM — type any ticker, company name, or website above</span>
+        <span class="sb-t"  id="sbt-candle">--:--</span>
+      </div>
+      <div class="iframe-wrap">
+        <div class="ov" id="ov-candle">
+          <div class="ov-ico">🕯</div>
+          <div class="ov-lbl">CANDLESCOPE · LOADING</div>
+          <div class="ov-bar"></div>
+        </div>
+        <iframe id="fr-candle"
+          src="https://lywright83.github.io/candlescope"
+          title="CandleScope">
+        </iframe>
+      </div>
+    </div>
+
+    <!-- EMA PRO -->
+    <div class="panel">
+      <div class="ca tl"></div><div class="ca tr"></div><div class="ca bl"></div><div class="ca br"></div>
+      <div class="ph ema">
+        <div class="ph-left">
+          <span class="ph-icon">📈</span>
+          <div>
+            <div class="ph-name">EMA PRO</div>
+            <div class="ph-sym" id="sym-ema">— NO TICKER —</div>
+          </div>
+        </div>
+        <div class="ph-right">
+          <div class="mtog">
+            <button class="mt sim on" id="es-sim"  onclick="setMode('ema','sim')"><span class="mt-d"></span>SIM</button>
+            <button class="mt live"   id="es-live" onclick="setMode('ema','live')"><span class="mt-d"></span>LIVE</button>
+          </div>
+          <button onclick="togglePanelFS(this)" title="Toggle Fullscreen" style="background:none;border:1px solid rgba(255,255,255,0.08);padding:3px 8px;color:var(--muted);cursor:pointer;font-size:11px;font-family:'Share Tech Mono',monospace;letter-spacing:1px;transition:all .2s;" onmouseover="this.style.color='var(--green)';this.style.borderColor='rgba(0,229,160,.3)'" onmouseout="this.style.color='var(--muted)';this.style.borderColor='rgba(255,255,255,0.08)'">⛶</button>
+        </div>
+      </div>
+      <div class="sb">
+        <div class="sb-d sim" id="sbd-ema"></div>
+        <span class="sb-m"  id="sbm-ema">SIM — type any ticker, company name, or website above</span>
+        <span class="sb-t"  id="sbt-ema">--:--</span>
+      </div>
+      <div class="iframe-wrap">
+        <div class="ov" id="ov-ema">
+          <div class="ov-ico">📈</div>
+          <div class="ov-lbl">EMA PRO · LOADING</div>
+          <div class="ov-bar"></div>
+        </div>
+        <iframe id="fr-ema"
+          src="https://lywright83.github.io/ema-pro"
+          title="EMA Pro">
+        </iframe>
+      </div>
+    </div>
+
+    <!-- VWAP INTEL -->
+    <div class="panel">
+      <div class="ca tl"></div><div class="ca tr"></div><div class="ca bl"></div><div class="ca br"></div>
+      <div class="ph vwap">
+        <div class="ph-left">
+          <span class="ph-icon">⚡</span>
+          <div>
+            <div class="ph-name">VWAP INTEL</div>
+            <div class="ph-sym" id="sym-vwap">— NO TICKER —</div>
+          </div>
+        </div>
+        <div class="ph-right">
+          <div class="mtog">
+            <button class="mt sim on" id="vs-sim"  onclick="setMode('vwap','sim')"><span class="mt-d"></span>SIM</button>
+            <button class="mt live"   id="vs-live" onclick="setMode('vwap','live')"><span class="mt-d"></span>LIVE</button>
+          </div>
+          <button onclick="togglePanelFS(this)" title="Toggle Fullscreen" style="background:none;border:1px solid rgba(255,255,255,0.08);padding:3px 8px;color:var(--muted);cursor:pointer;font-size:11px;font-family:'Share Tech Mono',monospace;letter-spacing:1px;transition:all .2s;" onmouseover="this.style.color='var(--green)';this.style.borderColor='rgba(0,229,160,.3)'" onmouseout="this.style.color='var(--muted)';this.style.borderColor='rgba(255,255,255,0.08)'">⛶</button>
+        </div>
+      </div>
+      <div class="sb">
+        <div class="sb-d sim" id="sbd-vwap"></div>
+        <span class="sb-m"  id="sbm-vwap">SIM — type any ticker, company name, or website above</span>
+        <span class="sb-t"  id="sbt-vwap">--:--</span>
+      </div>
+      <div class="iframe-wrap">
+        <div class="ov" id="ov-vwap">
+          <div class="ov-ico">⚡</div>
+          <div class="ov-lbl">VWAP INTEL · LOADING</div>
+          <div class="ov-bar"></div>
+        </div>
+        <iframe id="fr-vwap"
+          src="https://lywright83.github.io/vwap-intel"
+          title="VWAP Intel">
+        </iframe>
+      </div>
+    </div>
+
+  </div>
+</div>
+<div class="toast-rack" id="toastRack"></div>
+
+<script>
+const PANELS   = ['candle','ema','vwap'];
+const PFXMAP   = {candle:'cs', ema:'es', vwap:'vs'};
+const modes    = {candle:'sim', ema:'sim', vwap:'sim'};
+let masterLive = false;
+
+// ── IFRAME LOAD — hide overlays ─────────────────────────────
+window.addEventListener('load', () => {
+  PANELS.forEach(id => {
+    const fr = document.getElementById('fr-'+id);
+    const ov = document.getElementById('ov-'+id);
+    let done = false;
+    const hide = () => { if (!done) { done=true; setTimeout(()=>ov.classList.add('gone'), 700); }};
+    fr.addEventListener('load', hide);
+    setTimeout(hide, 9000); // fallback
+  });
+  startClock();
+  updateMarket();
+  setInterval(updateMarket, 60000);
+});
+
+// ── SCAN ALL ────────────────────────────────────────────────
+function scanAll() {
+  const sym = document.getElementById('tickerInput').value.trim().toUpperCase();
+  if (!sym) { document.getElementById('tickerInput').focus(); return; }
+  PANELS.forEach(id => {
+    send(id, {type:'SCAN', symbol:sym});
+    document.getElementById('sym-'+id).textContent = sym;
+    document.getElementById('sbm-'+id).textContent = (modes[id]==='live'?'LIVE':'SIM')+' · '+sym+' · scanning…';
+  });
+  toast('info','🔍 SCANNING — '+sym,'Sent to CandleScope · EMA Pro · VWAP Intel');
+}
+function quickScan(sym) {
+  document.getElementById('tickerInput').value = sym;
+  scanAll();
+}
+
+// ── MASTER TOGGLE ───────────────────────────────────────────
+function masterToggle() {
+  masterLive = !masterLive;
+  document.getElementById('masterBtn').className = 'master-btn ' + (masterLive?'on':'off');
+  document.getElementById('masterTxt').textContent = masterLive ? 'STOP ALL — GO SIM' : 'GO LIVE — ALL TOOLS';
+  PANELS.forEach(id => applyMode(id, masterLive?'live':'sim'));
+  updateCounter();
+  toast(masterLive?'go':'stop',
+    masterLive?'⚡ ALL TOOLS — LIVE':'⏸ ALL TOOLS — SIM',
+    masterLive?'All panels switched to live mode.':'All panels returned to simulation.');
+}
+
+// ── INDIVIDUAL MODE ─────────────────────────────────────────
+function setMode(id, mode) {
+  applyMode(id, mode);
+  updateCounter();
+  const all  = PANELS.every(p=>modes[p]==='live');
+  const none = PANELS.every(p=>modes[p]==='sim');
+  if (all)  { masterLive=true;  document.getElementById('masterBtn').className='master-btn on';  document.getElementById('masterTxt').textContent='STOP ALL — GO SIM'; }
+  if (none) { masterLive=false; document.getElementById('masterBtn').className='master-btn off'; document.getElementById('masterTxt').textContent='GO LIVE — ALL TOOLS'; }
+}
+
+function applyMode(id, mode) {
+  modes[id] = mode;
+  const p = PFXMAP[id];
+  document.getElementById(p+'-sim').classList.toggle('on',  mode==='sim');
+  document.getElementById(p+'-live').classList.toggle('on', mode==='live');
+  document.getElementById('sbd-'+id).className = 'sb-d '+mode;
+  const now = new Date().toLocaleTimeString('en-US',{hour12:false,hour:'2-digit',minute:'2-digit'});
+  document.getElementById('sbm-'+id).textContent = mode==='live' ? 'LIVE FEED ACTIVE' : 'SIMULATION MODE';
+  document.getElementById('sbt-'+id).textContent = mode==='live' ? now : '--:--';
+  send(id, {type:'SET_MODE', mode});
+}
+
+function send(id, msg) {
+  try { document.getElementById('fr-'+id).contentWindow.postMessage(msg,'*'); } catch(e){}
+}
+
+function updateCounter() {
+  document.getElementById('liveN').textContent = PANELS.filter(p=>modes[p]==='live').length;
+}
+
+// ── IFRAME STATUS MESSAGES ──────────────────────────────────
+window.addEventListener('message', e => {
+  const d = e.data;
+  if (!d||typeof d!=='object'||d.type!=='STATUS') return;
+  const id = d.panel;
+  if (!id||!PANELS.includes(id)) return;
+  if (d.sym) document.getElementById('sym-'+id).textContent = d.sym;
+  if (d.sym) document.getElementById('sbm-'+id).textContent =
+    (d.mode==='live'?'LIVE':'SIM')+' · '+d.sym+(d.bars?' · '+d.bars+' bars':'');
+});
+
+// ── CLOCK ───────────────────────────────────────────────────
+function startClock() {
+  const tick = () => {
+    const now = new Date();
+    document.getElementById('clockMain').textContent =
+      now.toLocaleTimeString('en-US',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    const et = new Date(now.toLocaleString('en-US',{timeZone:'America/New_York'}));
+    document.getElementById('clockET').textContent =
+      et.toLocaleTimeString('en-US',{hour12:false,hour:'2-digit',minute:'2-digit'})+' ET';
+  };
+  tick(); setInterval(tick, 1000);
+}
+
+// ── MARKET STATUS ───────────────────────────────────────────
+function updateMarket() {
+  const et  = new Date(new Date().toLocaleString('en-US',{timeZone:'America/New_York'}));
+  const day = et.getDay(), m = et.getHours()*60+et.getMinutes();
+  const wk  = day>=1&&day<=5;
+  const dot = document.getElementById('mktDot');
+  const txt = document.getElementById('mktTxt');
+  if      (wk&&m>=570&&m<960)  { dot.className='mkt-dot open';   txt.textContent='MARKET OPEN'; }
+  else if (wk&&m>=240&&m<570)  { dot.className='mkt-dot pre';    txt.textContent='PRE-MARKET'; }
+  else if (wk&&m>=960&&m<1200) { dot.className='mkt-dot pre';    txt.textContent='AFTER HOURS'; }
+  else                         { dot.className='mkt-dot closed'; txt.textContent='MARKET CLOSED'; }
+}
+
+
+// ── PANEL FULLSCREEN ────────────────────────────────────────
+function togglePanelFS(btn) {
+  const panel = btn.closest('.panel');
+  if (!document.fullscreenElement) {
+    panel.requestFullscreen().then(() => {
+      btn.textContent = '✕FS';
+      btn.title = 'Exit Fullscreen';
+    });
+  } else {
+    document.exitFullscreen();
+    btn.textContent = '⛶';
+    btn.title = 'Toggle Fullscreen';
+  }
+}
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement) {
+    document.querySelectorAll('[title="Exit Fullscreen"]').forEach(b => {
+      b.textContent = '⛶'; b.title = 'Toggle Fullscreen';
+    });
+  }
+});
+
+// ── TOAST ───────────────────────────────────────────────────
+function toast(type, title, body) {
+  const t = document.createElement('div');
+  t.className = 'toast '+type;
+  t.innerHTML = `<div class="t-ico">${type==='go'?'📡':type==='stop'?'⏸':'🔍'}</div>
+    <div class="t-body"><strong>${title}</strong>${body}</div>
+    <div class="t-x" onclick="this.parentElement.remove()">✕</div>`;
+  document.getElementById('toastRack').appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transform='translateX(16px)'; t.style.transition='all .3s'; setTimeout(()=>t.remove(),300); }, 4500);
+}
+</script>
+</body>
+</html>
